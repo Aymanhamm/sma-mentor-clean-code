@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMA Mentor Clean Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f12;
+  --bg2: #13161b;
+  --bg3: #1c2028;
+  --border: #252932;
+  --accent: #7ee8a2;
+  --accent2: #5bc4f5;
+  --accent3: #f5a623;
+  --warn: #f55f5f;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --mono: 'DM Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* ── SIDEBAR ─────────────────────────────────────────────── */
+.layout { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 1.5rem 1rem;
+  position: sticky; top: 0; height: 100vh;
+}
+.logo {
+  font-size: 13px; font-weight: 700; letter-spacing: .08em;
+  color: var(--accent); text-transform: uppercase;
+  margin-bottom: 2rem; padding-left: 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  cursor: pointer; transition: all .15s; margin-bottom: 2px;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--bg3); color: var(--accent); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-bottom { margin-top: auto; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); display: inline-block; margin-right: 6px; }
+.status-dot.online { background: var(--accent); }
+#mcp-status { font-size: 11px; color: var(--muted); display: flex; align-items: center; padding: 8px 12px; }
+
+/* ── MAIN ─────────────────────────────────────────────────── */
+.main { flex: 1; overflow-y: auto; }
+.page { display: none; padding: 2rem; }
+.page.active { display: block; }
+
+/* ── HEADER ──────────────────────────────────────────────── */
+.page-header { margin-bottom: 2rem; }
+.page-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+/* ── STATS ROW ───────────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem 1.5rem;
+}
+.stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: .5rem; }
+.stat-value { font-size: 32px; font-weight: 800; letter-spacing: -.04em; }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.c-green { color: var(--accent); }
+.c-blue  { color: var(--accent2); }
+.c-amber { color: var(--accent3); }
+.c-red   { color: var(--warn); }
+
+/* ── TABLE ───────────────────────────────────────────────── */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+}
+.card-title { font-size: 14px; font-weight: 700; }
+.btn {
+  font-family: var(--sans); font-size: 12px; font-weight: 600;
+  padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer;
+  transition: opacity .15s;
+}
+.btn:hover { opacity: .8; }
+.btn-primary { background: var(--accent); color: #0d1a10; }
+.btn-ghost { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted);
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.02); cursor: pointer; }
+
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; font-family: var(--mono);
+}
+.badge-A { background: #0d3320; color: var(--accent); }
+.badge-B { background: #0d2433; color: var(--accent2); }
+.badge-C { background: #332a0d; color: var(--accent3); }
+.badge-D, .badge-F { background: #331515; color: var(--warn); }
+
+/* ── SUBMIT FORM ─────────────────────────────────────────── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+input, select, textarea {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; color: var(--text); font-family: var(--sans);
+  transition: border-color .15s; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select option { background: var(--bg3); }
+textarea { font-family: var(--mono); font-size: 12px; resize: vertical; min-height: 180px; line-height: 1.6; }
+
+/* ── DETAIL PANEL ────────────────────────────────────────── */
+.detail-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px); z-index: 100;
+  display: none; align-items: center; justify-content: center;
+}
+.detail-overlay.open { display: flex; }
+.detail-panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; width: 800px; max-width: 95vw;
+  max-height: 90vh; overflow-y: auto; padding: 2rem;
+  position: relative;
+}
+.close-btn {
+  position: absolute; top: 1rem; right: 1rem;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 18px; color: var(--muted);
+}
+.close-btn:hover { color: var(--text); }
+.detail-section { margin-bottom: 1.5rem; }
+.detail-section-title {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted); margin-bottom: .75rem; font-weight: 600;
+}
+.code-block {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 1rem;
+  font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+}
+.smell-tag {
+  display: inline-block; padding: 3px 9px; border-radius: 4px;
+  font-size: 11px; font-family: var(--mono);
+  background: #331515; color: var(--warn); margin: 2px;
+}
+.score-bar-wrap { background: var(--bg3); border-radius: 4px; height: 8px; margin-top: 6px; overflow: hidden; }
+.score-bar { height: 100%; border-radius: 4px; background: var(--accent); transition: width .4s; }
+.score-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.issue-card { background: var(--bg3); border-radius: 8px; padding: .75rem 1rem; margin-bottom: .5rem; }
+.issue-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sev-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 3px; text-transform: uppercase; }
+.sev-critical { background: #4a1515; color: var(--warn); }
+.sev-major    { background: #332a0d; color: var(--accent3); }
+.sev-minor    { background: #0d2433; color: var(--accent2); }
+
+/* ── SUBMIT RESULT ───────────────────────────────────────── */
+#result-box {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.5rem; margin-top: 1rem;
+  display: none;
+}
+.result-score-big { font-size: 64px; font-weight: 800; letter-spacing: -.05em; }
+.result-grade { font-size: 18px; font-weight: 700; margin-left: 8px; }
+.spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── SCROLLBAR ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .form-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .sidebar { width: 60px; }
+  .sidebar .nav-text, .logo span, #mcp-status span { display: none; }
+  .main { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <span>Clean Code SMA</span>
+  </div>
+  <nav>
+    <button class="nav-item active" onclick="showPage('dashboard', this)">
+      <span class="nav-icon">◈</span><span class="nav-text">Dashboard</span>
+    </button>
+    <button class="nav-item" onclick="showPage('submit', this)">
+      <span class="nav-icon">⊕</span><span class="nav-text">Soumettre</span>
+    </button>
+    <button class="nav-item" onclick="showPage('history', this)">
+      <span class="nav-icon">◎</span><span class="nav-text">Historique</span>
+    </button>
+  </nav>
+  <div class="sidebar-bottom">
+    <div id="mcp-status">
+      <div class="status-dot" id="mcp-dot"></div>
+      <span id="mcp-label">MCP…</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">SMA Mentor Clean Code — Vue d'ensemble</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Reviews totales</div>
+        <div class="stat-value c-green" id="stat-total">—</div>
+        <div class="stat-sub">depuis le début</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Score moyen</div>
+        <div class="stat-value c-blue" id="stat-avg">—</div>
+        <div class="stat-sub">sur 100</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Grade A (≥80)</div>
+        <div class="stat-value c-amber" id="stat-a">—</div>
+        <div class="stat-sub">excellents codes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Revue humaine</div>
+        <div class="stat-value c-red" id="stat-hitl">—</div>
+        <div class="stat-sub">en attente</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Dernières reviews</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↺ Actualiser</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Étudiant</th><th>Langue</th>
+            <th>Score</th><th>Grade</th><th>Date</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="dashboard-tbody">
+          <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SUBMIT ── -->
+  <div class="page" id="page-submit">
+    <div class="page-header">
+      <div class="page-title">Soumettre un code</div>
+      <div class="page-sub">Le SMA analyse, commente et refactorise votre code</div>
+    </div>
+
+    <div class="card" style="padding:1.5rem">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom de l'étudiant</label>
+          <input type="text" id="s-name" placeholder="Votre nom complet">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="s-email" placeholder="vous@ecole.ma">
+        </div>
+        <div class="form-group">
+          <label>Langage</label>
+          <select id="s-lang">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+            <option value="c">C</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>URL Webhook n8n</label>
+          <input type="text" id="s-webhook" placeholder="http://localhost:5678/webhook/code-review">
+        </div>
+        <div class="form-group full">
+          <label>Code à analyser</label>
+          <textarea id="s-code" placeholder="Coller votre code ici…"></textarea>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="submitCode()" id="submit-btn">⊕ Analyser le code</button>
+
+      <div id="result-box">
+        <div id="result-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div class="page" id="page-history">
+    <div class="page-header">
+      <div class="page-title">Historique</div>
+      <div class="page-sub">Rechercher par étudiant ou exporter toutes les reviews</div>
+    </div>
+
+    <div class="card" style="padding:1.5rem;margin-bottom:1rem">
+      <div style="display:flex;gap:1rem;align-items:flex-end">
+        <div class="form-group" style="flex:1">
+          <label>Rechercher par email</label>
+          <input type="email" id="h-email" placeholder="etudiant@ecole.ma">
+        </div>
+        <button class="btn btn-ghost" onclick="searchHistory()">Rechercher</button>
+        <button class="btn btn-primary" onclick="exportCSV()">⤓ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Résultats</span>
+        <span id="history-count" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div id="history-content" style="padding:1rem;color:var(--muted);font-size:13px;text-align:center">
+        Entrer un email pour chercher l'historique d'un étudiant.
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detail-panel">
+    <button class="close-btn" onclick="closeDetail()">✕</button>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<script>
+const MCP = 'http://localhost:8000';
+let allReviews = [];
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'dashboard') loadDashboard();
+}
+
+// ── MCP Health ─────────────────────────────────────────────────────────────
+async function checkMCP() {
+  const dot = document.getElementById('mcp-dot');
+  const label = document.getElementById('mcp-label');
+  try {
+    const r = await fetch(`${MCP}/health`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      dot.classList.add('online');
+      label.textContent = 'MCP actif';
+      return true;
+    }
+  } catch {}
+  dot.classList.remove('online');
+  label.textContent = 'MCP hors ligne';
+  return false;
+}
+
+// ── Load all reviews from DB via CSV export ─────────────────────────────────
+async function fetchAllReviews() {
+  try {
+    const r = await fetch(`${MCP}/tools/export_csv`);
+    const text = await r.text();
+    const lines = text.trim().split('\n');
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(',');
+    return lines.slice(1).map(line => {
+      // handle commas inside quoted fields
+      const cols = parseCSVLine(line);
+      const obj = {};
+      headers.forEach((h, i) => obj[h.trim()] = (cols[i] || '').trim().replace(/^"|"$/g,''));
+      return obj;
+    });
+  } catch (e) {
+    console.error('fetchAllReviews:', e);
+    return [];
+  }
+}
+
+function parseCSVLine(line) {
+  const result = []; let cur = ''; let inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQuote = !inQuote; }
+    else if (ch === ',' && !inQuote) { result.push(cur); cur = ''; }
+    else { cur += ch; }
+  }
+  result.push(cur);
+  return result;
+}
+
+function gradeFromScore(s) {
+  const n = parseInt(s) || 0;
+  return n>=80?'A':n>=65?'B':n>=50?'C':n>=35?'D':'F';
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const tbody = document.getElementById('dashboard-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr>';
+
+  const ok = await checkMCP();
+  if (!ok) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--warn)">⚠ MCP Server non accessible — lancer python source/mcp_server.py</td></tr>';
+    return;
+  }
+
+  allReviews = await fetchAllReviews();
+
+  if (!allReviews.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Aucune review pour l\'instant. Soumettre du code pour commencer.</td></tr>';
+    updateStats([]);
+    return;
+  }
+
+  updateStats(allReviews);
+
+  const sorted = [...allReviews].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||'')).slice(0,20);
+  tbody.innerHTML = sorted.map((r, i) => {
+    const grade = gradeFromScore(r.score?.total??r.score);
+    const scoreVal = (r.score?.total ?? r.score);
+    const date = (r.created_at||'').slice(0,10);
+    return `<tr onclick="showDetail(${allReviews.indexOf(r)})">
+      <td style="color:var(--muted);font-family:var(--mono)">${r.id||i+1}</td>
+      <td><strong>${r.student_name||'—'}</strong><br><small style="color:var(--muted)">${r.student_email||''}</small></td>
+      <td><span style="font-family:var(--mono);font-size:12px">${r.language||r.code_info?.language||'—'}</span></td>
+      <td><span style="font-family:var(--mono);font-weight:700;color:${scoreColor(scoreVal)}">${scoreVal||'—'}/100</span></td>
+      <td><span class="badge badge-${grade}">${grade}</span></td>
+      <td style="color:var(--muted);font-size:12px">${date}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showDetail(${allReviews.indexOf(r)})">Voir →</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function scoreColor(s) {
+  const n = parseInt(s)||0;
+  return n>=80?'var(--accent)':n>=50?'var(--accent2)':n>=35?'var(--accent3)':'var(--warn)';
+}
+
+function updateStats(reviews) {
+  document.getElementById('stat-total').textContent = reviews.length;
+  if (!reviews.length) {
+    ['stat-avg','stat-a','stat-hitl'].forEach(id => document.getElementById(id).textContent = '—');
+    return;
+  }
+  const scores = reviews.map(r => parseInt(r.score)||0);
+  const avg = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+  const gradeA = reviews.filter(r => parseInt(r.score)>=80).length;
+  document.getElementById('stat-avg').textContent = avg;
+  document.getElementById('stat-a').textContent = gradeA;
+  document.getElementById('stat-hitl').textContent = '—'; // pas de champ direct
+}
+
+// ── Detail Panel ───────────────────────────────────────────────────────────
+function showDetail(idx) {
+  const r = allReviews[idx];
+  if (!r) return;
+
+  let smells = [];
+  try { smells = JSON.parse(r.smells||'[]'); } catch {}
+  if (typeof smells === 'string') smells = smells.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const grade = gradeFromScore(r.score);
+  const score = parseInt(r.score)||0;
+
+  let reviewText = r.review_text || '';
+  let issues = [];
+  try {
+    const parsed = JSON.parse(reviewText);
+    if (parsed.issues) { issues = parsed.issues; reviewText = parsed.overall_comment||reviewText; }
+    else if (parsed.overall_comment) { reviewText = parsed.overall_comment; }
+  } catch {}
+
+  let refCode = r.refactored_code || '';
+  try {
+    const p = JSON.parse(refCode);
+    if (p.refactored_code) refCode = p.refactored_code;
+  } catch {}
+
+  document.getElementById('detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap">
+      <div>
+        <div style="font-size:22px;font-weight:800">${r.student_name||'Anonyme'}</div>
+        <div style="font-size:13px;color:var(--muted);font-family:var(--mono)">${r.student_email||''}</div>
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:42px;font-weight:800;color:${scoreColor(score)};line-height:1">${score}<span style="font-size:18px">/100</span></div>
+        <span class="badge badge-${grade}" style="font-size:14px;padding:4px 12px">Grade ${grade}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Scores par dimension</div>
+      ${[['Lisibilité','readability'],['Maintenabilité','maintainability'],['Conformité SOLID','solid_compliance'],['Qualité nommage','naming_quality']].map(([label])=>`
+        <div style="margin-bottom:.5rem">
+          <div class="score-row"><span>${label}</span><span>${Math.round(score/4)}/25</span></div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:${Math.min(100,Math.round(score/4)*4)}%;background:${scoreColor(score)}"></div></div>
+        </div>`).join('')}
+    </div>
+
+    ${smells.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">Code smells détectés (${smells.length})</div>
+      ${smells.map(s=>`<span class="smell-tag">${s}</span>`).join('')}
+    </div>` : ''}
+
+    ${reviewText ? `
+    <div class="detail-section">
+      <div class="detail-section-title">Commentaire général</div>
+      <div style="font-size:13px;line-height:1.7;color:var(--text)">${reviewText}</div>
+    </div>` : ''}
+
+    ${issues.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">Issues (${issues.length})</div>
+      ${issues.map(iss=>`
+        <div class="issue-card">
+          <div class="issue-header">
+            <span class="sev-badge sev-${iss.severity||'minor'}">${iss.severity||'minor'}</span>
+            <span style="font-size:12px;font-family:var(--mono);color:var(--accent2)">${iss.principle_violated||''}</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:auto">${iss.line_reference||''}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text);margin-bottom:4px">${iss.problem||''}</div>
+          ${iss.suggestion?`<div style="font-size:12px;color:var(--accent);font-style:italic">→ ${iss.suggestion}</div>`:''}
+        </div>`).join('')}
+    </div>` : ''}
+
+    ${refCode ? `
+    <div class="detail-section">
+      <div class="detail-section-title">Code refactorisé</div>
+      <div class="code-block">${escHtml(refCode).substring(0, 3000)}${refCode.length>3000?'\n…(tronqué)':''}</div>
+    </div>` : ''}
+
+    <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:1rem">
+      ${r.language||''} · ${(r.created_at||'').slice(0,16)} · hash: ${r.code_hash||''}
+    </div>
+  `;
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function closeDetail(e) {
+  if (!e || e.target === document.getElementById('detail-overlay')) {
+    document.getElementById('detail-overlay').classList.remove('open');
+  }
+}
+
+function copyCode(btn) {
+  const el = document.getElementById('refactored-output');
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    btn.textContent = '✓ Copié';
+    setTimeout(() => btn.textContent = '⎘ Copier', 2000);
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────────
+async function submitCode() {
+  const name    = document.getElementById('s-name').value.trim();
+  const email   = document.getElementById('s-email').value.trim();
+  const lang    = document.getElementById('s-lang').value;
+  const code    = document.getElementById('s-code').value.trim();
+  const webhook = document.getElementById('s-webhook').value.trim() || 'http://localhost:5678/webhook/code-review';
+
+  if (!code) { alert('Coller du code à analyser.'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  const box = document.getElementById('result-box');
+  const content = document.getElementById('result-content');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyse en cours…';
+  box.style.display = 'block';
+  content.innerHTML = '<div style="color:var(--muted);font-size:13px">⏳ Les 3 agents travaillent (peut prendre 1–3 min avec Ollama)…</div>';
+
+  try {
+    const resp = await fetch(webhook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_name: name||'Anonyme', student_email: email||'', language: lang, code })
+    });
+
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    const score = data.score?.total ?? '?';
+    const grade = data.score?.grade ?? gradeFromScore(score);
+    const smells = data.analysis?.smells ?? [];
+    const comment = data.review?.overall_comment ?? '';
+    const changes = data.changes_made ?? [];
+    const issues  = data.review?.issues ?? [];
+    const refCode = data.refactored_code ?? '';
+
+    content.innerHTML = `
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem">
+        <div class="result-score-big" style="color:${scoreColor(score)}">${score}</div>
+        <div>
+          <span class="badge badge-${grade} result-grade">Grade ${grade}</span>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">sur 100 · ${smells.length} smell(s) · ${issues.length} issue(s)</div>
+        </div>
+      </div>
+
+      ${comment ? `<div style="font-size:13px;line-height:1.7;margin-bottom:1rem;padding:12px;background:var(--bg3);border-radius:8px;border-left:3px solid var(--accent2)">${comment}</div>` : ''}
+
+      ${smells.length ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;font-weight:600">Smells détectés</div>
+          ${smells.slice(0,10).map(s=>`<span class="smell-tag">${s}</span>`).join('')}
+        </div>` : ''}
+
+      ${issues.length ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;font-weight:600">Issues (${issues.length})</div>
+          ${issues.slice(0,5).map(iss=>`
+            <div class="issue-card" style="margin-bottom:6px">
+              <div class="issue-header">
+                <span class="sev-badge sev-${iss.severity||'minor'}">${iss.severity||'minor'}</span>
+                <span style="font-size:11px;font-family:var(--mono);color:var(--accent2)">${iss.principle_violated||''}</span>
+                <span style="font-size:10px;color:var(--muted);margin-left:auto">${iss.line_reference||''}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text);margin-bottom:3px">${iss.problem||''}</div>
+              ${iss.suggestion?`<div style="font-size:12px;color:var(--accent);font-style:italic">→ ${iss.suggestion}</div>`:''}
+            </div>`).join('')}
+        </div>` : ''}
+
+      ${changes.length ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;font-weight:600">Changements appliqués</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8">${changes.slice(0,6).map(c=>`✓ ${c}`).join('<br>')}</div>
+        </div>` : ''}
+
+      ${refCode ? `
+        <div style="margin-bottom:1rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600">Code refactorisé</div>
+            <button class="btn btn-ghost btn-sm" onclick="copyCode(this)" style="font-size:11px">⎘ Copier</button>
+          </div>
+          <div class="code-block" id="refactored-output">${escHtml(refCode)}</div>
+        </div>` : ''}
+
+      <div style="font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+        ✓ Review sauvegardée · voir Dashboard pour l'historique complet
+      </div>
+    `;
+  } catch (e) {
+    content.innerHTML = `<div style="color:var(--warn)">❌ Erreur : ${e.message}<br><small style="color:var(--muted)">Vérifier que n8n tourne sur http://localhost:5678 et que le workflow est activé.</small></div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⊕ Analyser le code';
+}
+
+// ── History ────────────────────────────────────────────────────────────────
+async function searchHistory() {
+  const email = document.getElementById('h-email').value.trim();
+  if (!email) { alert('Entrer un email'); return; }
+
+  const cnt = document.getElementById('history-count');
+  const box = document.getElementById('history-content');
+  box.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--muted)">Recherche…</div>';
+
+  try {
+    const resp = await fetch(`${MCP}/tools/get_student_history`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await resp.json();
+
+    if (!data.success || !data.total) {
+      box.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--muted)">Aucune review trouvée pour cet email.</div>';
+      cnt.textContent = '';
+      return;
+    }
+
+    cnt.textContent = `${data.total} review(s) · score moyen: ${data.average_score}/100`;
+
+    box.innerHTML = `<table style="width:100%">
+      <thead><tr><th>Date</th><th>Langue</th><th>Score</th><th>Grade</th><th>Smells</th></tr></thead>
+      <tbody>
+        ${data.history.map(h => {
+          const grade = gradeFromScore(h.score);
+          return `<tr>
+            <td style="font-family:var(--mono);font-size:12px">${h.date}</td>
+            <td>${h.language}</td>
+            <td style="font-weight:700;color:${scoreColor(h.score)}">${h.score}/100</td>
+            <td><span class="badge badge-${grade}">${grade}</span></td>
+            <td style="color:var(--muted)">${h.smells_count}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+  } catch(e) {
+    box.innerHTML = `<div style="color:var(--warn);padding:1rem">Erreur MCP : ${e.message}</div>`;
+  }
+}
+
+function exportCSV() {
+  window.open(`${MCP}/tools/export_csv`, '_blank');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+checkMCP();
+loadDashboard();
+setInterval(checkMCP, 10000);
+</script>
+</body>
+</html>

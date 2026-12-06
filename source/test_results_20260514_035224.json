@@ -1,0 +1,298 @@
+[
+  {
+    "case": "Cas 1 — God class + spaghetti",
+    "code_hash": "be7be143",
+    "status": "SUCCESS",
+    "analysis": {
+      "language": "python",
+      "smells": [],
+      "cyclomatic_complexity": 8,
+      "naming_violations": [],
+      "duplication_score": 0.0,
+      "god_class_risk": false,
+      "solid_violations": [],
+      "raw_metrics": {
+        "lines_of_code": 25,
+        "function_count": 3,
+        "nesting_depth_max": 0
+      },
+      "_fallback": true
+    },
+    "review": {
+      "overall_comment": "Code reviewed with fallback mode. See analysis for details.",
+      "issues": [
+        {
+          "severity": "major",
+          "principle_violated": "Clean Code",
+          "line_reference": "general",
+          "problem": "Code needs refactoring",
+          "suggestion": "Apply SRP and use meaningful names"
+        }
+      ],
+      "positive_points": [
+        "Code is syntactically valid"
+      ],
+      "learning_resources": [
+        "Clean Code by Robert Martin",
+        "SOLID Principles"
+      ],
+      "estimated_fix_effort": "medium",
+      "_fallback": true
+    },
+    "optimization": {
+      "quality_score": 40,
+      "score_breakdown": {
+        "readability": 10,
+        "maintainability": 10,
+        "solid_compliance": 10,
+        "naming_quality": 10
+      },
+      "refactored_code": "class App:\n    def __init__(self):\n        self.u = []\n        self.o = []\n\n    def f(self, x, y, z):\n        if x > 0:\n            if y != None:\n                if z == 'admin':\n                    for i in range(len(self.u)):\n                        if self.u[i]['name'] == y:\n                            self.u[i]['role'] = 'admin'\n                            print(\"done\")\n                            return True\n        return False\n\n    def process_order(self, items, user, discount):\n        total = 0\n        for i in items:\n            total = total + i['price'] * i['qty']\n        if discount > 0:\n            total = total - (total * discount / 100)\n        self.o.append({'user': user, 'total': total})\n        print(\"Order: \" + str(total))\n        return total",
+      "changes_made": [
+        "Fallback mode — manual review recommended"
+      ],
+      "human_review_required": true,
+      "human_review_reason": "Optimizer could not parse response",
+      "_fallback": true
+    },
+    "final_score": 40,
+    "grade": "D"
+  },
+  {
+    "case": "Cas 2 — Magic numbers + noms obscurs",
+    "code_hash": "76437c0e",
+    "status": "SUCCESS",
+    "analysis": {
+      "language": "python",
+      "smells": [],
+      "cyclomatic_complexity": 6,
+      "naming_violations": [],
+      "duplication_score": 0.0,
+      "god_class_risk": false,
+      "solid_violations": [],
+      "raw_metrics": {
+        "lines_of_code": 16,
+        "function_count": 2,
+        "nesting_depth_max": 0
+      },
+      "_fallback": true
+    },
+    "review": {
+      "overall_comment": "Code reviewed with fallback mode. See analysis for details.",
+      "issues": [
+        {
+          "severity": "major",
+          "principle_violated": "Clean Code",
+          "line_reference": "general",
+          "problem": "Code needs refactoring",
+          "suggestion": "Apply SRP and use meaningful names"
+        }
+      ],
+      "positive_points": [
+        "Code is syntactically valid"
+      ],
+      "learning_resources": [
+        "Clean Code by Robert Martin",
+        "SOLID Principles"
+      ],
+      "estimated_fix_effort": "medium",
+      "_fallback": true
+    },
+    "optimization": {
+      "quality_score": 40,
+      "score_breakdown": {
+        "readability": 10,
+        "maintainability": 10,
+        "solid_compliance": 10,
+        "naming_quality": 10
+      },
+      "refactored_code": "def calc(a, b, c, d, e):\n    r = a * b\n    if r > 9999:\n        r = r * 0.85\n    elif r > 4999:\n        r = r * 0.90\n    t = r + (r * c / 100)\n    f = t - d\n    if f < 0:\n        f = 0\n    x = f / e if e != 0 else 0\n    return r, t, f, x\n\ndef p(lst):\n    for i in range(0, len(lst)):\n        print(str(i) + \": \" + str(lst[i]['n']) + \" -> \" + str(lst[i]['v']))",
+      "changes_made": [
+        "Fallback mode — manual review recommended"
+      ],
+      "human_review_required": true,
+      "human_review_reason": "Optimizer could not parse response",
+      "_fallback": true
+    },
+    "final_score": 40,
+    "grade": "D"
+  },
+  {
+    "case": "Cas 3 — Violation DRY (duplication)",
+    "code_hash": "905bb91f",
+    "status": "SUCCESS",
+    "analysis": {
+      "language": "python",
+      "smells": [],
+      "cyclomatic_complexity": 4,
+      "naming_violations": [],
+      "duplication_score": 0.0,
+      "god_class_risk": false,
+      "solid_violations": [],
+      "raw_metrics": {
+        "lines_of_code": 22,
+        "function_count": 3,
+        "nesting_depth_max": 0
+      },
+      "_fallback": true
+    },
+    "review": {
+      "overall_comment": "Code reviewed with fallback mode. See analysis for details.",
+      "issues": [
+        {
+          "severity": "major",
+          "principle_violated": "Clean Code",
+          "line_reference": "general",
+          "problem": "Code needs refactoring",
+          "suggestion": "Apply SRP and use meaningful names"
+        }
+      ],
+      "positive_points": [
+        "Code is syntactically valid"
+      ],
+      "learning_resources": [
+        "Clean Code by Robert Martin",
+        "SOLID Principles"
+      ],
+      "estimated_fix_effort": "medium",
+      "_fallback": true
+    },
+    "optimization": {
+      "quality_score": 40,
+      "score_breakdown": {
+        "readability": 10,
+        "maintainability": 10,
+        "solid_compliance": 10,
+        "naming_quality": 10
+      },
+      "refactored_code": "def calculate_circle_area(radius):\n    pi = 3.14159\n    area = pi * radius * radius\n    if area < 0:\n        return 0\n    return round(area, 2)\n\ndef calculate_sphere_volume(radius):\n    pi = 3.14159\n    area = pi * radius * radius\n    volume = (4/3) * pi * radius * radius * radius\n    if volume < 0:\n        return 0\n    return round(volume, 2)\n\ndef calculate_cylinder_volume(radius, height):\n    pi = 3.14159\n    area = pi * radius * radius\n    if area < 0:\n        return 0\n    volume = area * height\n    return round(volume, 2)",
+      "changes_made": [
+        "Fallback mode — manual review recommended"
+      ],
+      "human_review_required": true,
+      "human_review_reason": "Optimizer could not parse response",
+      "_fallback": true
+    },
+    "final_score": 40,
+    "grade": "D"
+  },
+  {
+    "case": "Cas 4 — Code propre (référence positive)",
+    "code_hash": "3ef7f99d",
+    "status": "SUCCESS",
+    "analysis": {
+      "language": "Python",
+      "smells": [],
+      "cyclomatic_complexity": 3,
+      "naming_violations": [],
+      "duplication_score": 0.0,
+      "god_class_risk": false,
+      "solid_violations": [
+        "SRP"
+      ],
+      "raw_metrics": {
+        "lines_of_code": 12,
+        "function_count": 5,
+        "nesting_depth_max": 1
+      }
+    },
+    "review": {
+      "overall_comment": "Code reviewed with fallback mode. See analysis for details.",
+      "issues": [
+        {
+          "severity": "major",
+          "principle_violated": "Clean Code",
+          "line_reference": "general",
+          "problem": "Code needs refactoring",
+          "suggestion": "Apply SRP and use meaningful names"
+        }
+      ],
+      "positive_points": [
+        "Code is syntactically valid"
+      ],
+      "learning_resources": [
+        "Clean Code by Robert Martin",
+        "SOLID Principles"
+      ],
+      "estimated_fix_effort": "medium",
+      "_fallback": true
+    },
+    "optimization": {
+      "quality_score": 40,
+      "score_breakdown": {
+        "readability": 10,
+        "maintainability": 10,
+        "solid_compliance": 10,
+        "naming_quality": 10
+      },
+      "refactored_code": "from dataclasses import dataclass\nimport math\n\n@dataclass\nclass Circle:\n    radius: float\n\n    def __post_init__(self):\n        if self.radius <= 0:\n            raise ValueError(f\"Radius must be positive, got {self.radius}\")\n\n    @property\n    def area(self) -> float:\n        return math.pi * self.radius ** 2\n\n    @property\n    def circumference(self) -> float:\n        return 2 * math.pi * self.radius",
+      "changes_made": [
+        "Fallback mode — manual review recommended"
+      ],
+      "human_review_required": true,
+      "human_review_reason": "Optimizer could not parse response",
+      "_fallback": true
+    },
+    "final_score": 40,
+    "grade": "D"
+  },
+  {
+    "case": "Cas 5 — Violation SRP + couplage fort",
+    "code_hash": "1da3fdd8",
+    "status": "SUCCESS",
+    "analysis": {
+      "language": "python",
+      "smells": [],
+      "cyclomatic_complexity": 9,
+      "naming_violations": [],
+      "duplication_score": 0.0,
+      "god_class_risk": false,
+      "solid_violations": [],
+      "raw_metrics": {
+        "lines_of_code": 28,
+        "function_count": 1,
+        "nesting_depth_max": 0
+      },
+      "_fallback": true
+    },
+    "review": {
+      "overall_comment": "Code reviewed with fallback mode. See analysis for details.",
+      "issues": [
+        {
+          "severity": "major",
+          "principle_violated": "Clean Code",
+          "line_reference": "general",
+          "problem": "Code needs refactoring",
+          "suggestion": "Apply SRP and use meaningful names"
+        }
+      ],
+      "positive_points": [
+        "Code is syntactically valid"
+      ],
+      "learning_resources": [
+        "Clean Code by Robert Martin",
+        "SOLID Principles"
+      ],
+      "estimated_fix_effort": "medium",
+      "_fallback": true
+    },
+    "optimization": {
+      "quality_score": 40,
+      "score_breakdown": {
+        "readability": 10,
+        "maintainability": 10,
+        "solid_compliance": 10,
+        "naming_quality": 10
+      },
+      "refactored_code": "import csv, json, sqlite3\n\ndef handle_student_data(filename):\n    students = []\n    if filename.endswith('.csv'):\n        with open(filename) as f:\n            reader = csv.DictReader(f)\n            for row in reader:\n                students.append(row)\n    elif filename.endswith('.json'):\n        with open(filename) as f:\n            students = json.load(f)\n\n    conn = sqlite3.connect('school.db')\n    for s in students:\n        conn.execute(\"INSERT INTO students VALUES (?, ?, ?)\",\n                     (s['name'], s['age'], s['grade']))\n    conn.commit()\n\n    passing = [s for s in students if int(s['grade']) >= 10]\n    failing  = [s for s in students if int(s['grade']) < 10]\n    print(f\"Passing: {len(passing)}, Failing: {len(failing)}\")\n\n    with open('report.txt', 'w') as f:\n        for s in passing:\n            f.write(f\"{s['name']}: PASS\\n\")\n        for s in failing:\n            f.write(f\"{s['name']}: FAIL\\n\")",
+      "changes_made": [
+        "Fallback mode — manual review recommended"
+      ],
+      "human_review_required": true,
+      "human_review_reason": "Optimizer could not parse response",
+      "_fallback": true
+    },
+    "final_score": 40,
+    "grade": "D"
+  }
+]

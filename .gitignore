@@ -1,0 +1,22 @@
+# Secrets / local config
+.env
+source/.env
+
+# Local data (reviews database, exports, run results)
+source/data/*.db
+source/data/*.csv
+reviews.csv
+
+# Course material (copyrighted PDFs, not redistributed)
+docs/*.pdf
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store

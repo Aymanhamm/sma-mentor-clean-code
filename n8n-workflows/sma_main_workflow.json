@@ -1,0 +1,151 @@
+{
+  "name": "SMA Mentor Clean Code — Pipeline Principal (Ollama local)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "code-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Webhook — Réception du code",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ROUTER : validation du payload entrant\nconst body = $input.first().json.body || $input.first().json;\n\nif (!body.code || !body.language) {\n  throw new Error('Champs requis manquants : code, language');\n}\n\nconst crypto = require('crypto');\nconst codeHash = crypto.createHash('md5').update(body.code).digest('hex').substring(0, 8);\nconst lines = body.code.split('\\n').length;\nconst complexity = (body.code.match(/if |for |while |elif |and |or /g) || []).length + 1;\n\nreturn [{ json: {\n  code:          body.code,\n  language:      body.language || 'python',\n  student_name:  body.student_name || 'Anonyme',\n  student_email: body.student_email || '',\n  code_hash:     codeHash,\n  lines_of_code: lines,\n  est_complexity: complexity,\n  submission_id: 'REV-' + Date.now(),\n  timestamp:     new Date().toISOString()\n}}];"
+      },
+      "id": "router",
+      "name": "Router Agent — Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [320, 400]
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"mistral\",\n  \"stream\": false,\n  \"options\": {\"temperature\": 0.2, \"num_predict\": 1500},\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a static code analysis engine. Return ONLY a JSON object with no markdown or explanation.\\n\\nReturn this exact schema:\\n{\\\"language\\\":\\\"string\\\",\\\"smells\\\":[\\\"list\\\"],\\\"cyclomatic_complexity\\\":1,\\\"naming_violations\\\":[\\\"list\\\"],\\\"duplication_score\\\":0.0,\\\"god_class_risk\\\":false,\\\"solid_violations\\\":[\\\"SRP\\\"],\\\"raw_metrics\\\":{\\\"lines_of_code\\\":0,\\\"function_count\\\":0,\\\"nesting_depth_max\\\":0}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify('Analyze this ' + $json.language + ' code:\\n\\n```' + $json.language + '\\n' + $json.code + '\\n```\\n\\nReturn ONLY the JSON object.') }}\n    }\n  ]\n}",
+        "options": {"timeout": 180000}
+      },
+      "id": "agent-analyzer",
+      "name": "Agent Analyzer — Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [540, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validation JSON Analyzer + fallback + rag_context statique (RAG supprimé)\nconst prev = $('Router Agent — Validation').first().json;\nconst raw  = $input.first().json.message?.content || '{}';\n\nlet analysis;\ntry {\n  let c = raw.trim();\n  if (c.includes('```')) c = c.split('```').find(p => p.trim().startsWith('{')) || c;\n  const s = c.indexOf('{'), e = c.lastIndexOf('}') + 1;\n  analysis = JSON.parse(s >= 0 ? c.slice(s, e) : c);\n} catch(err) {\n  analysis = {\n    language: prev.language,\n    smells: ['parse_error_fallback'],\n    cyclomatic_complexity: prev.est_complexity || 1,\n    naming_violations: [], duplication_score: 0,\n    god_class_risk: false, solid_violations: [],\n    raw_metrics: { lines_of_code: prev.lines_of_code, function_count: 0, nesting_depth_max: 0 },\n    _fallback: true\n  };\n}\n\nconst rag_context = 'Reference: Focus on SRP (Single Responsibility Principle), DRY (Do not Repeat Yourself), meaningful names, and small functions.';\n\nreturn [{ json: { ...prev, analysis, rag_context, rag_count: 0 } }];"
+      },
+      "id": "validate-analyzer",
+      "name": "Valider JSON Analyzer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 400]
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"mistral\",\n  \"stream\": false,\n  \"options\": {\"temperature\": 0.3, \"num_predict\": 2000},\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a Senior Software Engineer reviewing student code. Be educational and kind. Return ONLY a JSON object.\\n\\nSchema: {\\\"overall_comment\\\":\\\"string\\\",\\\"issues\\\":[{\\\"severity\\\":\\\"critical\\\",\\\"principle_violated\\\":\\\"SRP\\\",\\\"line_reference\\\":\\\"string\\\",\\\"problem\\\":\\\"string\\\",\\\"suggestion\\\":\\\"string\\\"}],\\\"positive_points\\\":[\\\"list\\\"],\\\"learning_resources\\\":[\\\"list\\\"],\\\"estimated_fix_effort\\\":\\\"low\\\"}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify('Review this ' + $json.language + ' code for student: ' + $json.student_name + '\\n\\nCode:\\n```' + $json.language + '\\n' + $json.code + '\\n```\\n\\nAnalysis:\\n' + JSON.stringify($json.analysis) + '\\n\\nKnowledge base:\\n' + $json.rag_context + '\\n\\nReturn ONLY the JSON object.') }}\n    }\n  ]\n}",
+        "options": {"timeout": 180000}
+      },
+      "id": "agent-reviewer",
+      "name": "Agent Reviewer — Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [980, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validation JSON Reviewer + fallback\nconst prev = $('Valider JSON Analyzer').first().json;\nconst raw  = $input.first().json.message?.content || '{}';\n\nlet review;\ntry {\n  let c = raw.trim();\n  if (c.includes('```')) c = c.split('```').find(p => p.trim().startsWith('{')) || c;\n  const s = c.indexOf('{'), e = c.lastIndexOf('}') + 1;\n  review = JSON.parse(s >= 0 ? c.slice(s, e) : c);\n} catch(err) {\n  review = {\n    overall_comment: 'Code reviewed. Several improvements needed.',\n    issues: [{ severity: 'major', principle_violated: 'Clean Code', line_reference: 'general', problem: 'Needs refactoring', suggestion: 'Apply SRP and meaningful names' }],\n    positive_points: ['Code is syntactically valid'],\n    learning_resources: ['Clean Code by Robert Martin', 'SOLID Principles'],\n    estimated_fix_effort: 'medium', _fallback: true\n  };\n}\n\nreturn [{ json: { ...prev, review } }];"
+      },
+      "id": "validate-reviewer",
+      "name": "Valider JSON Reviewer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 400]
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"mistral\",\n  \"stream\": false,\n  \"options\": {\"temperature\": 0.2, \"num_predict\": 2500},\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a refactoring expert. Return ONLY a JSON object.\\n\\nSchema: {\\\"quality_score\\\":50,\\\"score_breakdown\\\":{\\\"readability\\\":12,\\\"maintainability\\\":13,\\\"solid_compliance\\\":12,\\\"naming_quality\\\":13},\\\"refactored_code\\\":\\\"complete improved code\\\",\\\"changes_made\\\":[\\\"list\\\"],\\\"human_review_required\\\":false,\\\"human_review_reason\\\":\\\"\\\"}\\n\\nquality_score = sum of 4 scores (each 0-25). Set human_review_required=true if score < 35.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify('Refactor this ' + $json.language + ' code:\\n\\nOriginal:\\n```' + $json.language + '\\n' + $json.code + '\\n```\\n\\nAnalysis: smells=' + JSON.stringify($json.analysis.smells) + ', complexity=' + $json.analysis.cyclomatic_complexity + '\\n\\nReview: ' + $json.review.overall_comment + '\\n\\nReturn ONLY the JSON object.') }}\n    }\n  ]\n}",
+        "options": {"timeout": 180000}
+      },
+      "id": "agent-optimizer",
+      "name": "Agent Optimizer — Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1420, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validation JSON Optimizer + HITL decision\nconst prev = $('Valider JSON Reviewer').first().json;\nconst raw  = $input.first().json.message?.content || '{}';\n\nlet opt;\ntry {\n  let c = raw.trim();\n  if (c.includes('```')) c = c.split('```').find(p => p.trim().startsWith('{')) || c;\n  const s = c.indexOf('{'), e = c.lastIndexOf('}') + 1;\n  opt = JSON.parse(s >= 0 ? c.slice(s, e) : c);\n  opt.quality_score = Math.max(0, Math.min(100, opt.quality_score || 50));\n} catch(err) {\n  opt = {\n    quality_score: 40,\n    score_breakdown: { readability: 10, maintainability: 10, solid_compliance: 10, naming_quality: 10 },\n    refactored_code: prev.code,\n    changes_made: ['Fallback mode'],\n    human_review_required: true,\n    human_review_reason: 'Optimizer parse failed — manual review needed',\n    _fallback: true\n  };\n}\n\nconst score = opt.quality_score;\nconst grade = score>=80?'A':score>=65?'B':score>=50?'C':score>=35?'D':'F';\n\nreturn [{ json: { ...prev, optimization: opt, final_score: score, grade, needs_hitl: opt.human_review_required } }];"
+      },
+      "id": "validate-optimizer",
+      "name": "Valider JSON Optimizer + HITL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1640, 400]
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8000/tools/save_review_to_db",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"student_name\":    {{ JSON.stringify($json.student_name) }},\n  \"student_email\":   {{ JSON.stringify($json.student_email) }},\n  \"language\":        {{ JSON.stringify($json.language) }},\n  \"code_hash\":       {{ JSON.stringify($json.code_hash) }},\n  \"smells\":          {{ JSON.stringify($json.analysis.smells || []) }},\n  \"score\":           {{ $json.final_score }},\n  \"review_text\":     {{ JSON.stringify($json.review.overall_comment || '') }},\n  \"refactored_code\": {{ JSON.stringify($json.optimization.refactored_code || '') }}\n}",
+        "options": {}
+      },
+      "id": "save-db",
+      "name": "MCP — Sauvegarder en SQLite",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1860, 400],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assemblage du rapport final\nconst d = $('Valider JSON Optimizer + HITL').first().json;\n\nconst report = {\n  submission_id:  d.submission_id,\n  timestamp:      d.timestamp,\n  student: { name: d.student_name, email: d.student_email },\n  code_info: { language: d.language, hash: d.code_hash, lines: d.lines_of_code },\n  analysis: {\n    smells:       d.analysis.smells || [],\n    complexity:   d.analysis.cyclomatic_complexity,\n    violations:   d.analysis.solid_violations || [],\n    god_class:    d.analysis.god_class_risk\n  },\n  review: {\n    summary:       d.review.overall_comment,\n    issues_count:  (d.review.issues || []).length,\n    critical:      (d.review.issues || []).filter(i => i.severity === 'critical').length,\n    positive:      d.review.positive_points || [],\n    resources:     d.review.learning_resources || [],\n    fix_effort:    d.review.estimated_fix_effort\n  },\n  score: { total: d.final_score, grade: d.grade, breakdown: d.optimization.score_breakdown },\n  refactored_code: d.optimization.refactored_code,\n  changes_made:    d.optimization.changes_made || [],\n  rag_sources:     d.rag_count || 0,\n  human_review:    d.needs_hitl\n};\n\nreturn [{ json: report }];"
+      },
+      "id": "build-report",
+      "name": "Assembler le rapport final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2080, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json, null, 2) }}",
+        "options": {"responseCode": 200}
+      },
+      "id": "respond",
+      "name": "Répondre au Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [2300, 400]
+    }
+  ],
+  "connections": {
+    "Webhook — Réception du code":   {"main": [[{"node": "Router Agent — Validation",      "type": "main", "index": 0}]]},
+    "Router Agent — Validation":     {"main": [[{"node": "Agent Analyzer — Ollama",         "type": "main", "index": 0}]]},
+    "Agent Analyzer — Ollama":       {"main": [[{"node": "Valider JSON Analyzer",            "type": "main", "index": 0}]]},
+    "Valider JSON Analyzer":         {"main": [[{"node": "Agent Reviewer — Ollama",          "type": "main", "index": 0}]]},
+    "Agent Reviewer — Ollama":       {"main": [[{"node": "Valider JSON Reviewer",            "type": "main", "index": 0}]]},
+    "Valider JSON Reviewer":         {"main": [[{"node": "Agent Optimizer — Ollama",         "type": "main", "index": 0}]]},
+    "Agent Optimizer — Ollama":      {"main": [[{"node": "Valider JSON Optimizer + HITL",    "type": "main", "index": 0}]]},
+    "Valider JSON Optimizer + HITL": {"main": [[{"node": "MCP — Sauvegarder en SQLite",      "type": "main", "index": 0}]]},
+    "MCP — Sauvegarder en SQLite":   {"main": [[{"node": "Assembler le rapport final",       "type": "main", "index": 0}]]},
+    "Assembler le rapport final":    {"main": [[{"node": "Répondre au Webhook",              "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "tags": ["SMA", "CleanCode", "Ollama", "Gratuit"]
+}
